@@ -1,0 +1,24 @@
+name: APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o MABEAT-fixed.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: node tests/app.test.js
+      - run: gradle :app:assembleDebug
+      - run: gh release create build-${{ github.run_number }} app/build/outputs/apk/debug/app-debug.apk --title MABEAT
+        env:
+          GH_TOKEN: ${{ github.token }}
